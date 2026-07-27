@@ -565,3 +565,46 @@ print("  - resultados_inciso4/resumen_inciso4.csv    (tabla resumen para el info
 print("  - resultados_inciso4/detalle_por_serie.txt  (tablas ARIMA y métricas por serie)")
 print(f"  - {CARPETA}/  figuras 09-13 por serie (serie, STL, ACF/PACF, residuos, predicción)")
 print("\nInciso 4 finalizado.")
+
+
+# INCISO 5 - ANÁLISIS COMPARATIVO (Evidencia Estadística)
+# =====================================================================
+print("\n" + "=" * 78)
+print("INCISO 5: ANÁLISIS COMPARATIVO")
+print("=" * 78)
+
+# Combinar train y test para el análisis transversal
+df_full = pd.concat([train, test])
+
+# 1 y 2. Estacionalidad y Tendencia (Extraído del resumen del Inciso 4)
+print("\n--- 1. Mayor Estacionalidad (Fs) y 2. Mayor Tendencia (Ft) ---")
+print(resumen[['F_estacional', 'F_tendencia']].sort_values(by='F_estacional', ascending=False))
+
+# 3. Volatilidad (Coeficiente de Variación %: std / media)
+print("\n--- 3. Volatilidad (Coeficiente de Variación %) ---")
+cv_dict = {}
+for col in SERIES:
+    mean_val = df_full[col].mean()
+    std_val = df_full[col].std()
+    cv_dict[col] = (std_val / mean_val) * 100 if mean_val > 0 else np.nan
+
+cv_df = pd.Series(cv_dict).sort_values(ascending=False)
+print(cv_df.apply(lambda x: f"{x:.2f}%"))
+
+# 4. Afectación por la Pandemia (% de caída en Abril 2020 vs Promedio Mensual 2019)
+print("\n--- 4. Afectación por la Pandemia (Caída Abril 2020 vs Promedio 2019) ---")
+drop_dict = {}
+df_2019 = df_full[df_full.index.year == 2019]
+df_2020_04 = df_full[df_full.index == '2020-04-01']
+
+for col in SERIES:
+    avg_2019 = df_2019[col].mean()
+    val_2020_04 = df_2020_04[col].values[0] if not df_2020_04.empty else np.nan
+    if avg_2019 > 0 and not np.isnan(val_2020_04):
+        drop_dict[col] = ((avg_2019 - val_2020_04) / avg_2019) * 100
+    else:
+        drop_dict[col] = np.nan
+
+drop_df = pd.Series(drop_dict).sort_values(ascending=False)
+print(drop_df.apply(lambda x: f"{x:.2f}%"))
+print("=" * 78 + "\n")
